@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Who's got the Tech OG</title>
+  <link id="page-style" rel="stylesheet">
+</head>
+<body>
+  <header class="top">
+    <a href="/" class="brand">Senior Tech Bridge</a>
+    <span>December Challenge 2026</span>
+  </header>
+  <main id="home" class="page hidden">
+    <section class="hero">
+      <p class="eyebrow">A little Christmas project</p>
+      <h1>Who's got the Tech OG?</h1>
+      <p class="intro">Can you turn anyone 45 and below into a tech pro</p>
+      <p> This christmas we are challenging you to turn someone 45 and older into a tech pro. Teach your mum, dad, unclue, aunt, neighbour, teacher or anyone willing to know something new about technology. From navigating a smartphone to building a website, the possibilities are yours. then tell us about it. What did you teach them? What can they do now that they couldnt do before? Show us your contribution</p>
+      <a href="/write" class="button"> Write a post</a>
+
+      </section>
+      <section class="bottom">
+        <p>People, projects and ideas</p>
+        <p class="small">Submissions are sent for review, nothing is immediately published</p>
+      </section>
+  </main>
+  <main id="writer" class="page hidden">
+    <a href="/" class="back">Back home</a>
+    <section class="writing">
+      <p class="eyebrow">A nomination</p>
+      <h1>Put someone on.</h1>
+      <p class="intro">Spotlight your student</p>
+
+      <form id="post-form">
+        <label for="name">Who are we talking about</label>
+        <input id="name" name="name" placeholder="Their name" required>
+
+        <label for="contribution">What milestone was crossed</label>
+        <textarea id="contribution" name="contribution" rows="8" placeholder="Their work, projects, contributions, skills and ideas" required>
+
+        </textarea>
+        <label for="picture">Add a picture <span>(optional, one only)</span></label>
+        <input id="picture" type="file" accept="image/png,image/jpeg,image/webp">
+        <p id="image-note" class="small">One picutre maximum. You can leave this blank.</p>
+
+        <div id="preview-container" class="hidden">
+          <img id="preview" alt="Image preview">
+          <button type="button" id="remove-picture" class="remove">Remove picture</button>
+        </div>
+
+        <button type="submit" class="button" id="submit-button">Submt nomination</button>
+
+        <p id="status" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+
+  <script>
+    const isWriting = window.location.pathname === "/write";
+
+console.log("JavaScript is running");
+console.log("Current path:", window.location.pathname);
+
+document.getElementById("page-style").href =
+  isWriting ? "/write.css" : "/home.css";
+
+document.getElementById(isWriting ? "writer" : "home")
+  .classList.remove("hidden");
+  
+
+
+const form = document.getElementById("post-form");
+const submitButton = document.getElementById("submit-button");
+const status = document.getElementById("status");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  submitButton.disabled = true;
+  status.textContent = "Submitting...";
+
+  try {
+    const name = document.getElementById("name").value.trim();
+    const contribution = document.getElementById("contribution").value.trim();
+    const pictureFile = document.getElementById("picture").files[0];
+
+    let picture = null;
+
+    if (pictureFile) {
+      if (pictureFile.size > 2 * 1024 * 1024) {
+        throw new Error("Picture must be smaller than 2 MB.");
+      }
+
+      picture = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Could not read picture."));
+
+        reader.readAsDataURL(pictureFile);
+      });
+    }
+
+    const response = await fetch("/submit", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name,
+        contribution,
+        picture
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Submission failed.");
+    }
+
+    status.textContent = "Submission successful!";
+
+    form.reset();
+
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
